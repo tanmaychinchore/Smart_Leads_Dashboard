@@ -1,5 +1,5 @@
-import { Schema, model, Types } from 'mongoose';
-import { ILead, LeadStatus, LeadSource } from '../interfaces/ILead';
+import { Schema, model } from 'mongoose';
+import { ILead } from '../interfaces/ILead';
 
 const leadSchema = new Schema<ILead>(
   {
@@ -38,8 +38,8 @@ const leadSchema = new Schema<ILead>(
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
-    },
+      required: [true, 'Created by is required'],
+    } as any,
   },
   {
     timestamps: true,

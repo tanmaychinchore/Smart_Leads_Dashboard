@@ -1,14 +1,14 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { IJwtPayload } from '../interfaces/index';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-key';
-const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
 
 export const generateToken = (payload: IJwtPayload): string => {
-  return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRE,
+  const signOptions: SignOptions = {
+    expiresIn: '7d',
     algorithm: 'HS256',
-  });
+  };
+  return jwt.sign(payload, JWT_SECRET, signOptions);
 };
 
 export const verifyToken = (token: string): IJwtPayload => {
