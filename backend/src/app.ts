@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import 'express-async-errors';
 import authRoutes from './routes/authRoutes';
+import leadsRoutes from './routes/leadsRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { IApiResponse } from './interfaces/index';
 
@@ -31,6 +32,7 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/leads', leadsRoutes);
 
 app.all('*', (req: Request, res: Response) => {
   res.status(404).json({
