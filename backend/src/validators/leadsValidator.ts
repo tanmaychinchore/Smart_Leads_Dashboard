@@ -19,10 +19,10 @@ export const updateLeadSchema = z.object({
 export const leadsFilterSchema = z.object({
   status: z.enum(['new', 'contacted', 'qualified', 'lost']).optional(),
   source: z.enum(['website', 'instagram', 'referral']).optional(),
-  search: z.string().optional(),
+  search: z.string().trim().max(100).optional().or(z.literal('')),
   sortBy: z.enum(['latest', 'oldest']).default('latest').optional(),
-  page: z.string().default('1').optional().transform(Number),
-  limit: z.string().default('10').optional().transform(Number),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 export type CreateLeadPayload = z.infer<typeof createLeadSchema>;
