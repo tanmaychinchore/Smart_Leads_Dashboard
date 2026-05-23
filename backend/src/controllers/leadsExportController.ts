@@ -28,12 +28,7 @@ export const exportLeadsCsv = asyncHandler(async (req: Request, res: Response): 
     return;
   }
 
-  const { leads } = await leadsService.getLeads(getAuthenticatedUser(req), {
-    ...validationResult.data,
-    limit: 1000,
-    page: 1,
-  });
-
+  const leads = await leadsService.getExportLeads(getAuthenticatedUser(req), validationResult.data);
   const csv = generateCsv(leads);
 
   res.setHeader('Content-Type', 'text/csv');

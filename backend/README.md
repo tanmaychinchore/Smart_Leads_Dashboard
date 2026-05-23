@@ -2,17 +2,28 @@
 
 Production-grade backend API for Smart Leads Dashboard built with Node.js, Express, TypeScript, and MongoDB.
 
-## Features (Phase 1 - Authentication)
+## Features
 
-✅ JWT-based authentication
-✅ User registration and login
-✅ Password hashing with bcrypt
-✅ Protected routes with auth middleware
-✅ Role-based access control (Admin, Sales User)
-✅ Centralized error handling
-✅ Zod validation
-✅ TypeScript strict mode
-✅ Environment variables management
+### Authentication
+- ✅ JWT-based authentication
+- ✅ User registration and login
+- ✅ Password hashing with bcrypt
+- ✅ Protected routes with auth middleware
+- ✅ Role-based access control (Admin, Sales User)
+
+### Leads Management
+- ✅ Leads CRUD operations
+- ✅ Advanced filters and search
+- ✅ Pagination
+- ✅ CSV export
+- ✅ RBAC enforcement for lead ownership
+
+### Reliability
+- ✅ Centralized error handling
+- ✅ Zod validation
+- ✅ TypeScript strict mode
+- ✅ Environment variables management
+- ✅ Docker support for backend and MongoDB
 
 ## Tech Stack
 
@@ -41,7 +52,9 @@ backend/
 │   ├── validators/          # Zod schemas
 │   ├── app.ts               # Express app setup
 │   └── server.ts            # Server entry point
-├── .env.example             # Environment template
+├── Dockerfile
+├── .dockerignore
+├── .env.example
 ├── package.json
 └── tsconfig.json
 ```
@@ -52,11 +65,12 @@ backend/
 
 - Node.js 18+
 - MongoDB (local or Atlas)
+- Docker Desktop (optional, for containerized deployment)
 - npm or yarn
 
-### Installation
+### Local Installation
 
-1. **Clone and navigate to backend**
+1. **Navigate to backend**
 ```bash
 cd backend
 ```
@@ -71,98 +85,73 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` with your values:
+4. **Edit `.env`**
 ```env
-MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/smart_leads
+MONGODB_URI=mongodb://localhost:27017/smart_leads
 JWT_SECRET=your_32_char_secret_key_here
 JWT_EXPIRE=7d
 PORT=5000
 NODE_ENV=development
 FRONTEND_URL=http://localhost:3000
+DEFAULT_PAGE_LIMIT=10
 ```
 
-### Running the Server
-
-**Development mode** (with auto-reload):
+5. **Run the server**
 ```bash
 npm run dev
 ```
 
-**Build for production**:
+### Docker Run
+
+From the project root:
 ```bash
-npm run build
+docker compose up --build
 ```
 
-**Start production**:
-```bash
-npm start
-```
-
-**With docker**:
-```bash
-docker-compose up
-```
+This starts:
+- `backend` on `http://localhost:5000`
+- `mongodb` on `localhost:27017`
 
 ## API Endpoints
 
 ### Authentication
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `GET /api/auth/me` - Get current user (protected)
+### Leads
+- `GET /api/leads`
+- `POST /api/leads`
+- `GET /api/leads/:id`
+- `PUT /api/leads/:id`
+- `DELETE /api/leads/:id`
+- `POST /api/leads/export/csv`
 
-### Health Check
+### Filters and Pagination
+Query parameters for `GET /api/leads`:
+- `status=new | contacted | qualified | lost`
+- `source=website | instagram | referral`
+- `search=<name or email text>`
+- `sortBy=latest | oldest`
+- `page=1`
+- `limit=10`
 
-- `GET /health` - Server health status
-
-## Authentication Flow
-
-### Register
+Example:
 ```bash
-curl -X POST http://localhost:5000/api/auth/register \
+curl -X GET "http://localhost:5000/api/leads?status=qualified&source=instagram&search=rahul&sortBy=latest&page=1&limit=10" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+### CSV Export
+```bash
+curl -X POST http://localhost:5000/api/leads/export/csv \
+  -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "John Doe",
-    "email": "john@example.com",
-    "password": "password123",
-    "role": "sales_user"
+    "status": "qualified",
+    "source": "instagram",
+    "search": "rahul"
   }'
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "User registered successfully",
-  "data": {
-    "user": {
-      "_id": "...",
-      "name": "John Doe",
-      "email": "john@example.com",
-      "role": "sales_user",
-      "isActive": true,
-      "createdAt": "2024-...",
-      "updatedAt": "2024-..."
-    },
-    "token": "eyJhbGciOiJIUzI1NiIs..."
-  }
-}
-```
-
-### Login
-```bash
-curl -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "john@example.com",
-    "password": "password123"
-  }'
-```
-
-### Protected Route Example
-```bash
-curl -X GET http://localhost:5000/api/auth/me \
-  -H "Authorization: Bearer YOUR_TOKEN_HERE"
 ```
 
 ## Error Handling
@@ -186,55 +175,39 @@ Status codes:
 - `404` - Not found
 - `500` - Server error
 
-## Next Features (Coming)
-
-Phase 2:
-- ✏️ Leads CRUD operations
-- ✏️ Advanced filtering and search
-- ✏️ Pagination
-- ✏️ CSV export
-
-Phase 3:
-- ✏️ Dashboard UI (Frontend)
-- ✏️ Frontend authentication
-- ✏️ Leads management interface
-- ✏️ Docker orchestration
-
 ## Development Notes
 
 - All async controllers wrapped with `asyncHandler`
-- Validation done before business logic
-- Errors automatically caught and passed to error handler
+- Validation occurs before business logic
+- Errors automatically pass to the centralized handler
 - JWT tokens expire in 7 days
-- Passwords hashed with 10 salt rounds
-- Database connection required before server starts
+- Passwords are hashed with 10 salt rounds
+- Database connection is required before the server starts
+- Sales users can only access leads assigned to them
+- Admin users can manage all leads
 
 ## Troubleshooting
 
 **MongoDB connection failed**
-- Check MONGODB_URI in .env
-- Ensure MongoDB is running
+- Check `MONGODB_URI` in `.env`
+- Ensure MongoDB is running or Docker is up
 - Verify network access if using Atlas
 
 **Port already in use**
-- Change PORT in .env
-- Or kill existing process: `lsof -i :5000`
+- Change `PORT` in `.env`
+- Or stop the existing process
 
 **JWT token invalid**
-- Ensure JWT_SECRET matches on backend
-- Token format: `Bearer <token>`
-- Tokens expire after 7 days
+- Ensure `JWT_SECRET` matches the running backend
+- Token format must be `Bearer <token>`
 
-## Next Steps
+## Roadmap
 
-After authentication is working:
-1. Create leads service and controller
-2. Implement leads routes
-3. Add advanced filtering logic
-4. Implement pagination
-5. Add CSV export feature
-6. Build frontend integration
+- Frontend dashboard implementation
+- Frontend auth and protected routes
+- End-to-end Docker setup with frontend
+- Deployment documentation
 
 ---
 
-**Status**: Phase 1 - Authentication ✅
+**Status**: Phase 4 - Backend hardening and operational readiness ✅

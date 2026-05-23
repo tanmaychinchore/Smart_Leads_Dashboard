@@ -17,14 +17,25 @@ const buildLeadResponse = (lead: ILead): ILeadResponse => ({
   updatedAt: lead.updatedAt,
 });
 
-const buildAccessQuery = (user: IUserPayload): FilterQuery<ILead> => {
-  if (user.role === 'admin') {
-    return {};
+const buildLeadQuery = (user: IUserPayload, filters: ILeadFilter): FilterQuery<ILead> => {
+  const query: FilterQuery<ILead> = user.role === 'admin' ? {} : { assignedTo: user.userId };
+
+  if (filters.status) {
+    query.status = filters.status;
   }
 
-  return {
-    assignedTo: user.userId,
-  };
+  if (filters.source) {
+    query.source = filters.source;
+  }
+
+  if (filters.search) {
+    query.$or = [
+      { name: { $regex: filters.search, $options: 'i' } },
+      { email: { $regex: filters.search, $options: 'i' } },
+    ];
+  }
+
+  return query;
 };
 
 const makeNotFoundError = (leadId: string): Error & { statusCode: number } => {
@@ -46,24 +57,7 @@ export const getLeads = async (
   const page = Math.max(filters.page || 1, 1);
   const limit = Math.max(filters.limit || DEFAULT_PAGE_LIMIT, 1);
   const skip = (page - 1) * limit;
-
-  const baseQuery = buildAccessQuery(user);
-  const query: FilterQuery<ILead> = { ...baseQuery };
-
-  if (filters.status) {
-    query.status = filters.status;
-  }
-
-  if (filters.source) {
-    query.source = filters.source;
-  }
-
-  if (filters.search) {
-    query.$or = [
-      { name: { $regex: filters.search, $options: 'i' } },
-      { email: { $regex: filters.search, $options: 'i' } },
-    ];
-  }
+  const query = buildLeadQuery(user, filters);
 
   const [leads, totalRecords] = await Promise.all([
     Lead.find(query)
@@ -82,6 +76,13 @@ export const getLeads = async (
       recordsPerPage: limit,
     },
   };
+};
+
+export const getExportLeads = async (user: IUserPayload, filters: ILeadFilter): Promise<ILeadResponse[]> => {
+  const query = buildLeadQuery(user, filters);
+  const leads = await Lead.find(query).sort({ createdAt: filters.sortBy === 'oldest' ? 1 : -1 });
+
+  return leads.map(buildLeadResponse);
 };
 
 export const createLead = async (
